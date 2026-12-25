@@ -1,5 +1,13 @@
-const CACHE_NAME = "campuskit-v2";
-const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./CampusKit-Blueprint.pdf"];
+const CACHE_NAME = "campuskit-v3";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./app.js",
+  "./manifest.json",
+  "./CampusKit-Blueprint.pdf",
+  "./CampusKit-Audit-ProsCons-Report.pdf",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -29,6 +37,8 @@ self.addEventListener("fetch", (event) => {
         }
         return resp;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() =>
+        caches.match(event.request, { ignoreSearch: true }).then((r) => r || caches.match("./index.html"))
+      )
   );
 });

@@ -201,6 +201,7 @@ class CampusKitTests(unittest.TestCase):
             "modal-gh-link",
         ):
             self.assertIn(f'id="{dom_id}"', html, f"Missing DOM id in index.html: {dom_id}")
+        self.assertIn("syncTabFromUrl", js)
         self.assertIn("bharat intern", js)
         for cat in ("Academics", "Other", "PDF & Docs", "Labs & Viva", "Placements & Scams", "Hostel & Network"):
             self.assertIn(f'data-cat="{cat}"', html)

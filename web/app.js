@@ -386,7 +386,10 @@ document.getElementById("modal-copy").addEventListener("click", async () => {
 // Workspace Tab Switching
 // ---------------------------------------------------------------------------
 
-function activateTab(tabName) {
+const VALID_TABS = new Set(["pdf", "cgpa", "viva", "scam", "skills"]);
+
+function activateTab(tabName, updateUrl = false) {
+  if (!VALID_TABS.has(tabName)) tabName = "pdf";
   document.querySelectorAll(".tab-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === tabName);
   });
@@ -396,15 +399,45 @@ function activateTab(tabName) {
   document.querySelectorAll(".nav-link").forEach((link) => {
     link.classList.toggle("active", link.dataset.jumpTab === tabName);
   });
+  if (updateUrl && window.history?.replaceState) {
+    try {
+      const next = new URL(window.location.href);
+      next.searchParams.set("tab", tabName);
+      window.history.replaceState(null, "", next.pathname + next.search + (window.location.hash || "#workspace"));
+    } catch {
+      // ignore URL update issues on file://
+    }
+  }
+}
+
+function syncTabFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const hashRaw = window.location.hash.replace(/^#/, "").toLowerCase();
+    const candidate =
+      (params.get("tab") || "").toLowerCase() ||
+      (hashRaw.startsWith("tab-") ? hashRaw.slice(4) : hashRaw);
+    if (VALID_TABS.has(candidate)) {
+      activateTab(candidate, false);
+      if (hashRaw !== "problem-window") {
+        document.getElementById("workspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  } catch {
+    // ignore malformed URLs
+  }
 }
 
 document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+  btn.addEventListener("click", () => activateTab(btn.dataset.tab, true));
 });
 
 document.querySelectorAll("[data-jump-tab]").forEach((link) => {
-  link.addEventListener("click", () => activateTab(link.dataset.jumpTab));
+  link.addEventListener("click", () => activateTab(link.dataset.jumpTab, true));
 });
+
+window.addEventListener("hashchange", syncTabFromUrl);
+syncTabFromUrl();
 
 // ---------------------------------------------------------------------------
 // Pure-JS Client-Side PDF 1.4 JPEG-to-PDF Builder + Target-KB Search
