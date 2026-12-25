@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" width="960" height="270" role="img" aria-label="How CampusKit Works — Step by Step Pipeline">
+  <defs>
+    <linearGradient id="ckFlowBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070a0f"/>
+      <stop offset="100%" stop-color="#0e141f"/>
+    </linearGradient>
+    <linearGradient id="ckPulseLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff7b29"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#4ade80"/>
+    </linearGradient>
+    <clipPath id="ckFlowClip"><rect width="960" height="270" rx="14"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#ckFlowClip)">
+    <rect width="960" height="270" fill="url(#ckFlowBg)"/>
+    <rect x="0" y="0" width="960" height="3" fill="url(#ckPulseLine)" opacity="0.85"/>
+
+    <!-- Header -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+      <circle cx="28" cy="26" r="4" fill="#ff7b29">
+        <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite"/>
+      </circle>
+      <text x="42" y="30" fill="#ffad70" font-size="11" font-weight="700" letter-spacing="1.6">CAMPUSKIT EXECUTION PIPELINE // STEP-BY-STEP</text>
+      <text x="932" y="30" text-anchor="end" fill="#64748b" font-size="10">ZERO CLOUD · LOCAL-FIRST</text>
+    </g>
+    <line x1="20" y1="44" x2="940" y2="44" stroke="#1e293b"/>
+
+    <!-- Animated connector backbone -->
+    <line x1="110" y1="150" x2="850" y2="150" stroke="#1e293b" stroke-width="2"/>
+    <line x1="110" y1="150" x2="850" y2="150" stroke="url(#ckPulseLine)" stroke-width="2.5" stroke-dasharray="28 190">
+      <animate attributeName="stroke-dashoffset" values="218;0" dur="2.6s" repeatCount="indefinite"/>
+    </line>
+
+    <!-- Step 1 -->
+    <g transform="translate(20, 62)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+      <rect width="208" height="178" rx="10" fill="#111827" stroke="#ff7b29" stroke-opacity="0.65"/>
+      <rect x="12" y="12" width="58" height="20" rx="5" fill="#ff7b29" fill-opacity="0.18"/>
+      <text x="41" y="25.5" text-anchor="middle" fill="#ffad70" font-family="ui-monospace, monospace" font-size="10" font-weight="700">STEP 01</text>
+      <text x="12" y="54" fill="#f8fafc" font-size="14" font-weight="800">Pick Surface</text>
+      <text x="12" y="74" fill="#94a3b8" font-size="11">• Live PWA (?tab=deep-link)</text>
+      <text x="12" y="92" fill="#94a3b8" font-size="11">• Terminal CLI (campuskit)</text>
+      <text x="12" y="110" fill="#94a3b8" font-size="11">• Agent SKILL.md pack</text>
+      <line x1="12" y1="128" x2="196" y2="128" stroke="#1f2937"/>
+      <text x="12" y="147" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="9.5">web/index.html + cli/</text>
+      <text x="12" y="164" fill="#64748b" font-family="ui-monospace, monospace" font-size="9.5">sw.js offline cache v3</text>
+    </g>
+
+    <!-- Step 2 -->
+    <g transform="translate(256, 62)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+      <rect width="208" height="178" rx="10" fill="#111827" stroke="#38bdf8" stroke-opacity="0.65"/>
+      <rect x="12" y="12" width="58" height="20" rx="5" fill="#38bdf8" fill-opacity="0.18"/>
+      <text x="41" y="25.5" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="10" font-weight="700">STEP 02</text>
+      <text x="12" y="54" fill="#f8fafc" font-size="14" font-weight="800">Drop or Select Task</text>
+      <text x="12" y="74" fill="#94a3b8" font-size="11">• Page-1 Problem Form</text>
+      <text x="12" y="92" fill="#94a3b8" font-size="11">• Scan images / Markdown</text>
+      <text x="12" y="110" fill="#94a3b8" font-size="11">• Repo folder / JD / Grades</text>
+      <line x1="12" y1="128" x2="196" y2="128" stroke="#1f2937"/>
+      <text x="12" y="147" fill="#ffad70" font-family="ui-monospace, monospace" font-size="9.5">localStorage or</text>
+      <text x="12" y="164" fill="#64748b" font-family="ui-monospace, monospace" font-size="9.5">POST /api/problems</text>
+    </g>
+
+    <!-- Step 3 -->
+    <g transform="translate(492, 62)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+      <rect width="208" height="178" rx="10" fill="#111827" stroke="#a78bfa" stroke-opacity="0.65"/>
+      <rect x="12" y="12" width="58" height="20" rx="5" fill="#a78bfa" fill-opacity="0.18"/>
+      <text x="41" y="25.5" text-anchor="middle" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="10" font-weight="700">STEP 03</text>
+      <text x="12" y="54" fill="#f8fafc" font-size="14" font-weight="800">Compute On-Device</text>
+      <text x="12" y="74" fill="#94a3b8" font-size="11">• Clean board + binary KB</text>
+      <text x="12" y="92" fill="#94a3b8" font-size="11">• AST/regex viva scan</text>
+      <text x="12" y="110" fill="#94a3b8" font-size="11">• ROI solver + scam score</text>
+      <line x1="12" y1="128" x2="196" y2="128" stroke="#1f2937"/>
+      <text x="12" y="147" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="9.5">Zero external upload</text>
+      <text x="12" y="164" fill="#64748b" font-family="ui-monospace, monospace" font-size="9.5">Pure JS + Stdlib/Pillow</text>
+    </g>
+
+    <!-- Step 4 -->
+    <g transform="translate(728, 62)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+      <rect width="212" height="178" rx="10" fill="#111827" stroke="#4ade80" stroke-opacity="0.65"/>
+      <rect x="12" y="12" width="58" height="20" rx="5" fill="#4ade80" fill-opacity="0.18"/>
+      <text x="41" y="25.5" text-anchor="middle" fill="#86efac" font-family="ui-monospace, monospace" font-size="10" font-weight="700">STEP 04</text>
+      <text x="12" y="54" fill="#f8fafc" font-size="14" font-weight="800">Output &amp; Action</text>
+      <text x="12" y="74" fill="#94a3b8" font-size="11">• Ready &lt;250KB PDF file</text>
+      <text x="12" y="92" fill="#94a3b8" font-size="11">• 1-Click SKILL.md / Issue</text>
+      <text x="12" y="110" fill="#94a3b8" font-size="11">• JSON / Risk &amp; Viva sheet</text>
+      <line x1="12" y1="128" x2="200" y2="128" stroke="#1f2937"/>
+      <text x="12" y="147" fill="#86efac" font-family="ui-monospace, monospace" font-size="9.5">data/problems.json</text>
+      <text x="12" y="164" fill="#64748b" font-family="ui-monospace, monospace" font-size="9.5">save_json atomic write</text>
+    </g>
+  </g>
+  <rect x="0.5" y="0.5" width="959" height="269" rx="14" fill="none" stroke="#1e293b"/>
+</svg>

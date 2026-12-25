@@ -12,7 +12,7 @@
   <a href="https://cypher-stark.github.io/campuskit/CampusKit-Blueprint.pdf"><img src="https://img.shields.io/badge/BLUEPRINT%20PDF-0d1117?style=for-the-badge&logo=adobeacrobatreader&logoColor=38bdf8" alt="Blueprint PDF"/></a>
   <a href="https://cypher-stark.github.io/campuskit/CampusKit-Audit-ProsCons-Report.pdf"><img src="https://img.shields.io/badge/AUDIT%20REPORT%20PDF-0d1117?style=for-the-badge&logo=files&logoColor=a78bfa" alt="Audit Report PDF"/></a>
   <a href="https://github.com/cypher-stark/campuskit/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/WIN%20·%20MAC%20·%20LINUX%20·%20MOBILE-0d1117?style=for-the-badge&logo=githubactions&logoColor=4ade80" alt="Cross-Platform CI"/></a>
-  <a href="https://github.com/cypher-stark/campuskit/issues/new"><img src="https://img.shields.io/badge/DROP%20A%20PROBLEM-0d1117?style=for-the-badge&logo=github&logoColor=ff7b29" alt="Drop a Problem"/></a>
+  <a href="#how-campuskit-works-step-by-step"><img src="https://img.shields.io/badge/HOW%20IT%20WORKS-0d1117?style=for-the-badge&logo=readthedocs&logoColor=38bdf8" alt="Step-by-Step Guide"/></a>
 </p>
 
 <br/>
@@ -26,8 +26,8 @@
       </a>
     </td>
     <td width="50%" valign="top">
-      <a href="https://cypher-stark.github.io/campuskit/?tab=skills#workspace">
-        <img src="./assets/architecture-bento.svg" width="100%" alt="Open CampusKit Skills &amp; CLI Hub"/>
+      <a href="#how-campuskit-works-step-by-step">
+        <img src="./assets/architecture-bento.svg" width="100%" alt="CampusKit Architecture — 1 Engine, 3 Surfaces, 4 Platforms"/>
       </a>
     </td>
   </tr>
@@ -44,6 +44,56 @@ Stop wasting time on ad-filled websites, paywalled PDF compressors, and dead Git
 1. **[First-Page Problem Drop Window](https://cypher-stark.github.io/campuskit/#problem-window)** — Students post real campus bottlenecks right on Page 1, upvote priorities, and export 1-click **`SKILL.md` prompts** or **GitHub Issues**.
 2. **[Offline-First Web App / PWA](https://cypher-stark.github.io/campuskit/)** — Runs directly at **[cypher-stark.github.io/campuskit](https://cypher-stark.github.io/campuskit/)** on **Windows, macOS, Linux, Android & iOS**.
 3. **Terminal CLI + AI Agent Skills** — Native launchers ([`./bin/campuskit`](./bin/campuskit) & [`bin\campuskit.bat`](./bin/campuskit.bat)) plus portable [`skills/*/SKILL.md`](./skills/) files for Claude Code, Codex, Gemini CLI & Cursor.
+
+<br/>
+
+## How CampusKit Works (Step-by-Step)
+
+<div align="center">
+  <a href="https://cypher-stark.github.io/campuskit/">
+    <img src="./assets/step-by-step-flow.svg" width="920" alt="How CampusKit Works — 4-Step Pipeline"/>
+  </a>
+</div>
+
+<br/>
+
+```mermaid
+flowchart LR
+  U["Student Input (Phone / Browser / CLI / Agent)"] --> S{"Choose Surface"}
+  S -->|"GitHub Pages / Offline PWA"| W["web/app.js + web/sw.js (campuskit-v3)"]
+  S -->|"Terminal Launcher"| C["cli/campuskit.py (Win / macOS / Linux)"]
+  S -->|"AI Coding Agent"| K["skills/*/SKILL.md"]
+  W & C --> M["On-Device Local Engines (Zero Cloud Upload)"]
+  M --> P1["PDF Studio: Board Clean + Binary-Search &lt;250KB"]
+  M --> P2["VivaGrill: Repo Walk (Skip node_modules) -&gt; Questions"]
+  M --> P3["CGPA-ROI: Credit-Weighted SGPA + Leverage Rank"]
+  M --> P4["InternShield: Offline Scam Pattern Scoring"]
+  M --> P5["Problem Drop: localStorage / atomic data/problems.json"]
+```
+
+### Step-by-Step Walkthrough by Module
+
+1. **Step 1 — Deep-Link Routing & Offline Boot ([`web/index.html`](./web/index.html), [`web/app.js`](./web/app.js), [`web/sw.js`](./web/sw.js))**
+   - When you open `https://cypher-stark.github.io/campuskit/?tab=pdf#workspace` (or serve locally on port `8765`), `syncTabFromUrl()` reads `?tab=` or `#tab-` and switches straight to the requested tool without page reloads.
+   - `web/sw.js` (`campuskit-v3`) caches the UI shell, [`CampusKit-Blueprint.pdf`](https://cypher-stark.github.io/campuskit/CampusKit-Blueprint.pdf), and [`CampusKit-Audit-ProsCons-Report.pdf`](https://cypher-stark.github.io/campuskit/CampusKit-Audit-ProsCons-Report.pdf), matching `?tab=` routes offline via `ignoreSearch: true`.
+
+2. **Step 2 — First-Page Problem Drop Window ([`cli/campuskit.py`](./cli/campuskit.py), [`data/problems.json`](./data/problems.json))**
+   - Submitting the Page-1 form writes locally to `localStorage` (`campuskit_problems_v1`) when hosted statically on GitHub Pages, or sends `POST /api/problems` when running `./bin/campuskit serve` locally.
+   - In local server / CLI mode, `add_problem()` acquires `_DATA_LOCK`, assigns `prob-1xx`, and persists atomically via `save_json()` (`.tmp` write + `os.replace`) to `data/problems.json`.
+   - Clicking **Build Skill** or **Open on GitHub Issues** formats the entry (`export_problem`) into a ready-to-paste `SKILL.md` prompt or pre-filled GitHub issue URL.
+
+3. **Step 3 — Local PDF Studio `<250KB` ([`cli/campuskit.py`](./cli/campuskit.py), [`web/app.js`](./web/app.js))**
+   - **Whiteboard Cleaning (`--clean-board`):** Grayscale + adaptive luminance contrast removes phone camera shadows before compression.
+   - **Target-KB Binary Search (`--max-kb 250`):** Repeatedly encodes JPEG frames at binary-searched quality and max dimensions until final byte size fits strictly below your portal's KB limit.
+   - **Pure PDF Assembly & Inspection:** `_build_minimal_jpeg_pdf()` packs `/DCTDecode` JPEG streams into a standard `PDF 1.4` file with zero external upload; `inspect_pdf()` checks byte size, page count, `/Encrypt`, and `/ObjStm` flags locally.
+
+4. **Step 4 — VivaGrill Codebase Examiner ([`skills/viva-grill/SKILL.md`](./skills/viva-grill/SKILL.md))**
+   - Walks your project directory while skipping `IGNORE_DIRS` (`.git`, `node_modules`, `.venv`, `build`, `dist`, `target`, `.next`).
+   - Inspects routes, SQL queries, dependency manifests (`package.json`, `requirements.txt`), and comment `TODO|FIXME` markers to generate targeted external-viva cross-questions tied to your actual code.
+
+5. **Step 5 — CGPA-ROI Optimizer & InternShield ([`data/scam_signals.json`](./data/scam_signals.json))**
+   - **CGPA-ROI:** Parses `Course:Credits`, computes required semester SGPA across completed credits to hit target CGPA, and ranks subjects by CGPA leverage per `+1` grade jump.
+   - **InternShield:** Matches offer text offline against weighted rules in `SCAM_RULES` & `data/scam_signals.json` (upfront registration/kit fees, free HR email domains, WhatsApp/Telegram-only hiring, unpaid bond traps).
 
 <br/>
 
