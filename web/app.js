@@ -105,10 +105,25 @@ const SCAM_RULES = [
   },
 ];
 
+let scamRules = [...SCAM_RULES];
+let flaggedCompanyNames = ["technohack", "bharat intern", "coderscave", "oasis infobyte"];
+
 let problemsState = [];
 let activeCategory = "All";
 let searchQuery = "";
 let serverOnline = false;
+
+async function loadScamConfig() {
+  try {
+    const resp = await fetch("/api/scam-signals", { cache: "no-store" });
+    if (!resp.ok) return;
+    const cfg = await resp.json();
+    if (Array.isArray(cfg.rules) && cfg.rules.length) scamRules = cfg.rules;
+    if (Array.isArray(cfg.known_flagged_examples)) flaggedCompanyNames = cfg.known_flagged_examples;
+  } catch {
+    // Offline defaults remain active
+  }
+}
 
 function escapeHtml(str) {
   return String(str)
@@ -129,12 +144,17 @@ async function loadProblems() {
     const resp = await fetch("/api/problems", { cache: "no-store" });
     if (!resp.ok) throw new Error("API unavailable");
     const data = await resp.json();
-    problemsState = data.problems || [];
+    problemsState = Array.isArray(data.problems) ? data.problems : [];
     serverOnline = true;
     modeBadge.textContent = "Live Local Server Sync";
   } catch {
-    const cached = localStorage.getItem(LOCAL_PROBLEMS_KEY);
-    problemsState = cached ? JSON.parse(cached) : [...DEFAULT_PROBLEMS];
+    try {
+      const cached = localStorage.getItem(LOCAL_PROBLEMS_KEY);
+      const parsed = cached ? JSON.parse(cached) : null;
+      problemsState = Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_PROBLEMS];
+    } catch {
+      problemsState = [...DEFAULT_PROBLEMS];
+    }
     localStorage.setItem(LOCAL_PROBLEMS_KEY, JSON.stringify(problemsState));
     serverOnline = false;
     modeBadge.textContent = "Offline Browser Storage";
@@ -243,7 +263,11 @@ document.getElementById("problem-form").addEventListener("submit", async (e) => 
         body: JSON.stringify(payload),
       });
       const data = await resp.json();
-      if (resp.ok && data.problem) {
+      if (!resp.ok) {
+        fb.textContent = data.error || "Could not submit problem.";
+        return;
+      }
+      if (data.problem) {
         problemsState.unshift(data.problem);
         fb.textContent = `Saved (${data.problem.id}) to data/problems.json!`;
       }
@@ -338,8 +362,24 @@ document.getElementById("modal-close").addEventListener("click", () => {
 
 document.getElementById("modal-copy").addEventListener("click", async () => {
   const txt = document.getElementById("modal-content").textContent;
-  await navigator.clipboard.writeText(txt);
-  document.getElementById("modal-copy-status").textContent = "Copied!";
+  const statusEl = document.getElementById("modal-copy-status");
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(txt);
+    } else {
+      throw new Error("Fallback copy");
+    }
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  statusEl.textContent = "Copied!";
 });
 
 // ---------------------------------------------------------------------------
@@ -352,6 +392,9 @@ function activateTab(tabName) {
   });
   document.querySelectorAll(".tab-panel").forEach((p) => {
     p.classList.toggle("active", p.id === `tab-${tabName}`);
+  });
+  document.querySelectorAll(".nav-link").forEach((link) => {
+    link.classList.toggle("active", link.dataset.jumpTab === tabName);
   });
 }
 
@@ -461,15 +504,23 @@ async function renderImageFrame(img, maxDim, quality, cleanBoard) {
   if (cleanBoard) {
     const imgData = ctx.getImageData(0, 0, w, h);
     const d = imgData.data;
+    let lumSum = 0;
+    const pixelCount = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) {
+      lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    }
+    const meanLum = lumSum / Math.max(1, pixelCount);
+    const whiteCut = Math.min(235, Math.max(145, meanLum * 0.96));
     for (let i = 0; i < d.length; i += 4) {
       const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      const boosted = lum > 170 ? Math.min(255, lum * 1.15) : Math.max(0, lum * 0.72);
-      d[i] = d[i + 1] = d[i + 2] = boosted;
+      const norm = lum >= whiteCut ? 255 : Math.max(0, Math.min(255, ((lum - 20) / Math.max(1, whiteCut - 20)) * 225));
+      d[i] = d[i + 1] = d[i + 2] = norm;
     }
     ctx.putImageData(imgData, 0, 0);
   }
 
   const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
+  if (!blob) throw new Error("Browser failed to encode JPEG frame.");
   const bytes = new Uint8Array(await blob.arrayBuffer());
   return { bytes, width: w, height: h };
 }
@@ -482,53 +533,59 @@ document.getElementById("build-img-pdf-btn").addEventListener("click", async () 
     return;
   }
 
-  const maxKb = Math.max(40, Number(document.getElementById("pdf-max-kb").value || 250));
+  const rawMaxKb = Number(document.getElementById("pdf-max-kb").value);
+  const maxKb = Number.isFinite(rawMaxKb) && rawMaxKb >= 40 ? rawMaxKb : 250;
   const cleanBoard = document.getElementById("pdf-clean-board").checked;
   statusEl.textContent = "Processing images offline in browser...";
 
-  const imgs = await Promise.all(files.map(loadImageElement));
-  const targetBytes = maxKb * 1024;
-  let finalPdf = null;
-  let finalMeta = { quality: 0.75, dim: 1400 };
+  try {
+    const imgs = await Promise.all(files.map(loadImageElement));
+    const targetBytes = maxKb * 1024;
+    let finalPdf = null;
+    let finalMeta = { quality: 0.75, dim: 1400 };
 
-  for (const dim of [1600, 1200, 900, 680]) {
-    let low = 0.2;
-    let high = 0.9;
-    let best = null;
-    while (low <= high) {
-      const mid = Number(((low + high) / 2).toFixed(2));
-      const frames = await Promise.all(imgs.map((im) => renderImageFrame(im, dim, mid, cleanBoard)));
-      const candidate = buildPdfFromJpegFrames(frames);
-      if (candidate.length <= targetBytes) {
-        best = { pdf: candidate, quality: mid, dim };
-        low = Number((mid + 0.08).toFixed(2));
-      } else {
-        high = Number((mid - 0.08).toFixed(2));
+    for (const dim of [1600, 1200, 900, 680]) {
+      let low = 0.2;
+      let high = 0.9;
+      let best = null;
+      while (high - low >= 0.03) {
+        const mid = Number(((low + high) / 2).toFixed(2));
+        const frames = await Promise.all(imgs.map((im) => renderImageFrame(im, dim, mid, cleanBoard)));
+        const candidate = buildPdfFromJpegFrames(frames);
+        if (candidate.length <= targetBytes) {
+          best = { pdf: candidate, quality: mid, dim };
+          low = mid + 0.05;
+        } else {
+          high = mid - 0.05;
+        }
+      }
+      if (best) {
+        finalPdf = best.pdf;
+        finalMeta = best;
+        break;
       }
     }
-    if (best) {
-      finalPdf = best.pdf;
-      finalMeta = best;
-      break;
+
+    if (!finalPdf) {
+      const frames = await Promise.all(imgs.map((im) => renderImageFrame(im, 550, 0.22, cleanBoard)));
+      finalPdf = buildPdfFromJpegFrames(frames);
+      finalMeta = { quality: 0.22, dim: 550 };
     }
+
+    const blob = new Blob([finalPdf], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "campuskit-clean-submission.pdf";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+    const kb = (finalPdf.length / 1024).toFixed(1);
+    const okFlag = finalPdf.length <= targetBytes ? "Under Limit" : "Minimum Reached";
+    statusEl.innerHTML = `<strong>Done (${okFlag})!</strong> Downloaded ${files.length} page(s) as <code>${kb} KB</code> (Target: ${maxKb} KB, quality=${Math.round(finalMeta.quality * 100)}%).`;
+  } catch (err) {
+    statusEl.textContent = `Could not convert selected image(s): ${err.message || "Unsupported image format (use JPG/PNG/WebP)."}`;
   }
-
-  if (!finalPdf) {
-    const frames = await Promise.all(imgs.map((im) => renderImageFrame(im, 550, 0.22, cleanBoard)));
-    finalPdf = buildPdfFromJpegFrames(frames);
-    finalMeta = { quality: 0.22, dim: 550 };
-  }
-
-  const blob = new Blob([finalPdf], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "campuskit-clean-submission.pdf";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-
-  const kb = (finalPdf.length / 1024).toFixed(1);
-  statusEl.innerHTML = `<strong>Done!</strong> Downloaded ${files.length} page(s) as <code>${kb} KB</code> (Target: ${maxKb} KB, quality=${Math.round(finalMeta.quality * 100)}%).`;
 });
 
 // PDF Inspector
@@ -607,6 +664,10 @@ function runCgpaOptimizer() {
     })
     .filter((c) => c.name && c.credits > 0);
 
+  if (!Number.isFinite(cur) || !Number.isFinite(target) || cur < 0 || cur > 10 || target < 0 || target > 10 || !Number.isFinite(comp) || comp < 0) {
+    out.textContent = "CGPA must be between 0 and 10, and completed credits cannot be negative.";
+    return;
+  }
   if (!courses.length) {
     out.textContent = "Enter at least one course in Name:Credits format.";
     return;
@@ -663,7 +724,9 @@ document.getElementById("viva-run-btn").addEventListener("click", async () => {
 
   let combinedText = pasted;
   const fileNames = [];
-  for (const f of folderFiles.slice(0, 40)) {
+  const skipSegs = /(^|\/)(node_modules|\.git|\.venv|venv|dist|build|tests|__pycache__)(\/|$)/i;
+  const eligible = folderFiles.filter((f) => !skipSegs.test(f.webkitRelativePath || f.name));
+  for (const f of eligible.slice(0, 40)) {
     fileNames.push(f.webkitRelativePath || f.name);
     if (/\.(json|txt|py|js|ts|go|rs|sql|md)$/i.test(f.name) && f.size < 120000) {
       combinedText += `\n` + (await f.text());
@@ -688,7 +751,7 @@ document.getElementById("viva-run-btn").addEventListener("click", async () => {
   if (/jwt|bcrypt|oauth|password|session|token/i.test(combinedText)) {
     questions.push("How are credentials/tokens protected, rotated, and invalidated on logout or expiry?");
   }
-  if (/TODO|FIXME/i.test(combinedText)) {
+  if (/(?:#|\/\/)\s*(?:TODO|FIXME)\b/.test(combinedText)) {
     questions.push("Your codebase contains unresolved TODO/FIXME markers — which edge cases are still missing?");
   }
 
@@ -715,12 +778,23 @@ function runScamCheck() {
   const lowered = text.toLowerCase();
   let score = 0;
   const hits = [];
-  for (const rule of SCAM_RULES) {
-    const matched = rule.patterns.filter((p) => lowered.includes(p));
+  for (const rule of scamRules) {
+    const matched = rule.patterns.filter((p) => lowered.includes(p.toLowerCase()));
     if (matched.length) {
-      score += rule.weight;
+      score += Number(rule.weight || 15);
       hits.push({ ...rule, matched });
     }
+  }
+  const flaggedHits = flaggedCompanyNames.filter((name) => lowered.includes(name.toLowerCase()));
+  if (flaggedHits.length) {
+    score += 35;
+    hits.push({
+      id: "community_list",
+      severity: "HIGH",
+      label: "Matches Community-Flagged Name in Local List",
+      matched: flaggedHits,
+      advice: "Search r/Btechtards and r/developersIndia for student experiences before applying.",
+    });
   }
   score = Math.min(100, score);
   const verdict = score >= 45 ? "HIGH RISK" : score >= 20 ? "VERIFY CAREFULLY" : "LOW RISK";
@@ -753,4 +827,5 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
+loadScamConfig();
 loadProblems();

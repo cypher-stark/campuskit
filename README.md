@@ -93,10 +93,10 @@ Stop wasting time on ad-filled websites, paywalled PDF compressors, and dead Git
     <td width="34%" valign="top">
       <br/>
       <sub><b>06 &nbsp;·&nbsp; DOCUMENTATION</b></sub><br/>
-      <h3>Blueprint PDF</h3>
-      4-page architectural &amp; roadmap PDF with system diagrams and full CLI command reference.
+      <h3>Documentation &amp; Audit</h3>
+      4-page architectural Blueprint PDF + 3-page Engineering Audit &amp; Pros/Cons Report PDF.
       <br/><br/>
-      <a href="./docs/CampusKit-Blueprint.pdf">Open Blueprint PDF →</a>
+      <a href="./docs/CampusKit-Blueprint.pdf">Blueprint PDF →</a> · <a href="./docs/CampusKit-Audit-ProsCons-Report.pdf">Audit Report →</a>
       <br/><br/>
     </td>
   </tr>

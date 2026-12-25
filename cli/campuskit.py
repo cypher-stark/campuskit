@@ -11,6 +11,7 @@ import os
 import re
 import struct
 import sys
+import threading
 import urllib.parse
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -38,17 +39,28 @@ IGNORE_DIRS = {
 }
 
 
+_DATA_LOCK = threading.Lock()
+
+
 def load_json(path: Path, default: dict[str, Any]) -> dict[str, Any]:
-    """Load JSON from disk with a safe fallback when missing."""
+    """Load JSON from disk with a safe fallback when missing or empty."""
     if not path.exists():
         return dict(default)
-    return json.loads(path.read_text(encoding="utf-8"))
+    raw = path.read_text(encoding="utf-8").strip()
+    if not raw:
+        return dict(default)
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        return dict(default)
+    return data
 
 
 def save_json(path: Path, payload: dict[str, Any]) -> None:
-    """Persist formatted JSON atomically enough for local CLI/server usage."""
+    """Persist formatted JSON atomically using a temporary file and rename."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp_path, path)
 
 
 # ---------------------------------------------------------------------------
@@ -70,38 +82,40 @@ def add_problem(
     if not clean_title:
         raise ValueError("Problem title cannot be empty.")
 
-    store = load_json(problems_file, {"problems": []})
-    items = store.setdefault("problems", [])
-    next_num = 101 + len(items)
-    existing_ids = {item.get("id") for item in items}
-    while f"prob-{next_num}" in existing_ids:
-        next_num += 1
+    with _DATA_LOCK:
+        store = load_json(problems_file, {"problems": []})
+        items = store.setdefault("problems", [])
+        next_num = 101 + len(items)
+        existing_ids = {item.get("id") for item in items}
+        while f"prob-{next_num}" in existing_ids:
+            next_num += 1
 
-    entry = {
-        "id": f"prob-{next_num}",
-        "title": clean_title,
-        "category": category.strip() or "General",
-        "platform": platform.strip() or "Web + CLI",
-        "urgency": urgency.strip() or "Medium",
-        "description": clean_desc or clean_title,
-        "author": author.strip() or "Anonymous",
-        "votes": 1,
-        "status": "Open",
-        "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
-    items.insert(0, entry)
-    save_json(problems_file, store)
+        entry = {
+            "id": f"prob-{next_num}",
+            "title": clean_title,
+            "category": category.strip() or "General",
+            "platform": platform.strip() or "Web + CLI",
+            "urgency": urgency.strip() or "Medium",
+            "description": clean_desc or clean_title,
+            "author": author.strip() or "Anonymous",
+            "votes": 1,
+            "status": "Open",
+            "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        items.insert(0, entry)
+        save_json(problems_file, store)
     return entry
 
 
 def vote_problem(problem_id: str, problems_file: Path = PROBLEMS_FILE) -> dict[str, Any]:
     """Increment vote count for a stored student problem."""
-    store = load_json(problems_file, {"problems": []})
-    for item in store.get("problems", []):
-        if item.get("id") == problem_id:
-            item["votes"] = int(item.get("votes", 0)) + 1
-            save_json(problems_file, store)
-            return item
+    with _DATA_LOCK:
+        store = load_json(problems_file, {"problems": []})
+        for item in store.get("problems", []):
+            if item.get("id") == problem_id:
+                item["votes"] = int(item.get("votes", 0)) + 1
+                save_json(problems_file, store)
+                return item
     raise KeyError(f"Problem '{problem_id}' not found.")
 
 
@@ -337,27 +351,82 @@ def images_to_pdf(
     }
 
 
+def _build_minimal_text_pdf(title: str, author: str, raw_text: str) -> bytes:
+    """Zero-dependency fallback text PDF 1.4 writer when ReportLab is unavailable."""
+    lines = [title, f"Author: {author}", "-" * 64, ""]
+    for raw_line in raw_text.splitlines():
+        clean = raw_line.encode("latin-1", "replace").decode("latin-1")
+        while len(clean) > 84:
+            lines.append(clean[:84])
+            clean = clean[84:]
+        lines.append(clean)
+
+    pages_lines = [lines[i : i + 46] for i in range(0, max(1, len(lines)), 46)]
+    objects: list[bytes] = [b"", b"", b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    page_ids: list[int] = []
+
+    for page_lines in pages_lines:
+        ops = ["BT", "/F1 10.5 Tf", "50 790 Td", "15 TL"]
+        for idx, line in enumerate(page_lines):
+            escaped = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            if idx == 0:
+                ops.append(f"({escaped}) Tj")
+            else:
+                ops.append(f"T* ({escaped}) Tj")
+        ops.append("ET")
+        stream_bytes = ("\n".join(ops) + "\n").encode("latin-1")
+        c_id = len(objects) + 1
+        objects.append(f"<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii") + stream_bytes + b"endstream")
+        p_id = len(objects) + 1
+        page_ids.append(p_id)
+        objects.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {c_id} 0 R >>".encode("ascii")
+        )
+
+    kids = " ".join(f"{pid} 0 R" for pid in page_ids)
+    objects[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
+    objects[1] = f"<< /Type /Pages /Kids [ {kids} ] /Count {len(page_ids)} >>".encode("ascii")
+
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj_num, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out.extend(f"{obj_num} 0 obj\n".encode("ascii") + body + b"\nendobj\n")
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("ascii"))
+    for off in offsets[1:]:
+        out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.extend(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii"))
+    return bytes(out)
+
+
 def markdown_to_pdf(
     md_path: Path,
     output_pdf: Path,
     title: str | None = None,
     author: str | None = None,
 ) -> dict[str, Any]:
-    """Render a clean academic PDF from a Markdown file using ReportLab."""
+    """Render a clean academic PDF from a Markdown file using ReportLab (with zero-dep fallback)."""
     if not md_path.exists():
         raise FileNotFoundError(f"Markdown file not found: {md_path}")
-
-    from xml.sax.saxutils import escape
-
-    from reportlab.lib import colors
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-    from reportlab.lib.units import mm
-    from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
 
     raw_text = md_path.read_text(encoding="utf-8")
     doc_title = title or md_path.stem.replace("-", " ").replace("_", " ").title()
     doc_author = author or "CampusKit Student"
+
+    try:
+        from xml.sax.saxutils import escape
+
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.lib.units import mm
+        from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
+    except ImportError:
+        pdf_bytes = _build_minimal_text_pdf(doc_title, doc_author, raw_text)
+        output_pdf.parent.mkdir(parents=True, exist_ok=True)
+        output_pdf.write_bytes(pdf_bytes)
+        return {"output": str(output_pdf), "bytes": len(pdf_bytes), "kb": round(len(pdf_bytes) / 1024.0, 2), "engine": "builtin-fallback"}
 
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
@@ -448,6 +517,8 @@ def inspect_pdf(pdf_path: Path) -> dict[str, Any]:
     version = header_match.group(1).decode("ascii") if header_match else "unknown"
     page_markers = len(re.findall(rb"/Type\s*/Page\b", raw))
     has_images = b"/Subtype /Image" in raw or b"/Subtype/Image" in raw
+    has_objstm = b"/ObjStm" in raw
+    is_encrypted = b"/Encrypt" in raw
     return {
         "file": str(pdf_path),
         "version": version,
@@ -455,6 +526,8 @@ def inspect_pdf(pdf_path: Path) -> dict[str, Any]:
         "kb": round(len(raw) / 1024.0, 2),
         "estimated_pages": max(page_markers, 1 if raw.startswith(b"%PDF") else 0),
         "contains_embedded_images": has_images,
+        "compressed_object_streams": has_objstm,
+        "encrypted": is_encrypted,
     }
 
 
@@ -716,11 +789,17 @@ class CampusKitHandler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def _read_json_body(self) -> dict[str, Any]:
-        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError as exc:
+            raise ValueError("Invalid Content-Length header.") from exc
         if length <= 0 or length > 1_000_000:
             raise ValueError("Request body empty or too large.")
         raw = self.rfile.read(length)
-        return json.loads(raw.decode("utf-8"))
+        parsed = json.loads(raw.decode("utf-8"))
+        if not isinstance(parsed, dict):
+            raise ValueError("JSON request body must be an object.")
+        return parsed
 
     def do_OPTIONS(self) -> None:
         self.send_response(HTTPStatus.NO_CONTENT)
@@ -754,15 +833,19 @@ class CampusKitHandler(BaseHTTPRequestHandler):
             return
 
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
-        file_path = (WEB_DIR / rel).resolve()
-        if not str(file_path).startswith(str(WEB_DIR.resolve())) or not file_path.is_file():
+        web_root = WEB_DIR.resolve()
+        file_path = (web_root / rel).resolve()
+        if not file_path.is_relative_to(web_root) or not file_path.is_file():
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
             return
 
         mime, _ = mimetypes.guess_type(str(file_path))
+        content_type = mime or "application/octet-stream"
+        if content_type.startswith("text/") or content_type in ("application/javascript", "application/json"):
+            content_type = f"{content_type}; charset=utf-8"
         data = file_path.read_bytes()
         self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

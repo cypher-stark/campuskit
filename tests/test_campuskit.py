@@ -135,6 +135,76 @@ class CampusKitTests(unittest.TestCase):
         self.assertIn("200 OK", head_pdf)
         self.assertTrue(pdf_bytes.startswith(b"%PDF-"))
 
+        head_direct_pdf, direct_pdf = call_handler("GET", "/CampusKit-Blueprint.pdf")
+        self.assertIn("200 OK", head_direct_pdf)
+        self.assertIn("Content-Type: application/pdf\r\n", head_direct_pdf)
+        self.assertTrue(direct_pdf.startswith(b"%PDF-"))
+
+        head_trav, _ = call_handler("GET", "/../data/problems.json")
+        self.assertIn("404", head_trav)
+
+        head_list, _ = call_handler("POST", "/api/problems", b'["not-an-object"]')
+        self.assertIn("400", head_list)
+
+        head_cgpa, cgpa_raw = call_handler(
+            "POST",
+            "/api/cgpa/optimize",
+            json.dumps(
+                {
+                    "current_cgpa": 7.5,
+                    "completed_credits": 90,
+                    "target_cgpa": 7.7,
+                    "courses": "OS:4,DBMS:4,Lab:1",
+                }
+            ).encode("utf-8"),
+        )
+        self.assertIn("200 OK", head_cgpa)
+        self.assertEqual(json.loads(cgpa_raw)["status"], "STRETCH")
+
+    def test_minimal_text_pdf_fallback_and_inspect_flags(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf_path = Path(tmp) / "fallback.pdf"
+            raw = campuskit._build_minimal_text_pdf("Test Lab", "Roll 99", "Line 1\nLine 2 (parens)")
+            pdf_path.write_bytes(raw)
+            info = campuskit.inspect_pdf(pdf_path)
+            self.assertEqual(info["version"], "1.4")
+            self.assertEqual(info["estimated_pages"], 1)
+            self.assertFalse(info["encrypted"])
+
+            enc_pdf = Path(tmp) / "encrypted.pdf"
+            enc_pdf.write_bytes(b"%PDF-1.5\n1 0 obj << /Type /Catalog /Encrypt 2 0 R /ObjStm 3 0 R >> endobj\n%%EOF\n")
+            enc_info = campuskit.inspect_pdf(enc_pdf)
+            self.assertTrue(enc_info["encrypted"])
+            self.assertTrue(enc_info["compressed_object_streams"])
+
+    def test_web_dom_ids_and_scam_parity(self) -> None:
+        html = (ROOT_DIR / "web" / "index.html").read_text(encoding="utf-8")
+        js = (ROOT_DIR / "web" / "app.js").read_text(encoding="utf-8")
+        for dom_id in (
+            "problem-form",
+            "prob-title",
+            "prob-category",
+            "prob-platform",
+            "prob-urgency",
+            "prob-author",
+            "prob-desc",
+            "prob-feedback",
+            "prob-search",
+            "prob-filters",
+            "problem-list",
+            "build-img-pdf-btn",
+            "pdf-inspect-input",
+            "print-lab-btn",
+            "cgpa-run-btn",
+            "viva-run-btn",
+            "scam-run-btn",
+            "modal-gh-link",
+        ):
+            self.assertIn(f'id="{dom_id}"', html, f"Missing DOM id in index.html: {dom_id}")
+        self.assertIn("bharat intern", js)
+        for cat in ("Academics", "Other", "PDF & Docs", "Labs & Viva", "Placements & Scams", "Hostel & Network"):
+            self.assertIn(f'data-cat="{cat}"', html)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,11 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Assemble static site with Blueprint PDF
+      - name: Assemble static site with Blueprint & Audit PDFs
         run: |
           mkdir -p _site
           cp -r web/* _site/
           cp docs/CampusKit-Blueprint.pdf _site/CampusKit-Blueprint.pdf
+          cp docs/CampusKit-Audit-ProsCons-Report.pdf _site/CampusKit-Audit-ProsCons-Report.pdf
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
