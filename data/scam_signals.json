@@ -1,0 +1,86 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "fee_trap",
+      "severity": "HIGH",
+      "weight": 45,
+      "label": "Upfront Payment / Fee Language",
+      "patterns": [
+        "registration fee",
+        "training fee",
+        "security deposit",
+        "certificate fee",
+        "pay for training",
+        "kit charge",
+        "enrollment fee",
+        "refundable deposit"
+      ],
+      "advice": "Legitimate internships pay you — never pay registration, certificate, or training kit fees."
+    },
+    {
+      "id": "free_email",
+      "severity": "MEDIUM",
+      "weight": 20,
+      "label": "Free Consumer Email Domain for HR",
+      "patterns": [
+        "@gmail.com",
+        "@yahoo.com",
+        "@outlook.com",
+        "@hotmail.com",
+        "@proton.me"
+      ],
+      "advice": "Verify official company domain email and LinkedIn company page before sharing personal documents."
+    },
+    {
+      "id": "referral_pyramid",
+      "severity": "HIGH",
+      "weight": 35,
+      "label": "Referral / Mandatory Sales Quota Trap",
+      "patterns": [
+        "bring 5 referrals",
+        "refer friends",
+        "sell courses",
+        "target based stipend",
+        "commission only",
+        "campus ambassador unpaid"
+      ],
+      "advice": "Watch out for disguising commission-only MLM/course-selling as a technical internship."
+    },
+    {
+      "id": "whatsapp_only",
+      "severity": "MEDIUM",
+      "weight": 15,
+      "label": "Chat-Only Hiring Channel",
+      "patterns": [
+        "dm on whatsapp",
+        "ping on telegram",
+        "wa.me/",
+        "t.me/",
+        "no interview direct selection"
+      ],
+      "advice": "Direct selection without technical screening via WhatsApp/Telegram is a strong mass-scam signal."
+    },
+    {
+      "id": "long_unpaid_bond",
+      "severity": "MEDIUM",
+      "weight": 20,
+      "label": "Unpaid Work + Bond / Threat Clause",
+      "patterns": [
+        "unpaid",
+        "zero stipend",
+        "no stipend",
+        "6 months bond",
+        "service agreement",
+        "forfeit experience letter"
+      ],
+      "advice": "Be cautious of long unpaid commitments paired with bond penalties or withheld completion letters."
+    }
+  ],
+  "known_flagged_examples": [
+    "technohack",
+    "bharat intern",
+    "coderscave",
+    "oasis infobyte"
+  ]
+}

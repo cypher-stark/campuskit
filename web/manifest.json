@@ -1,0 +1,9 @@
+{
+  "name": "CampusKit Student Super-Repo",
+  "short_name": "CampusKit",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#0b1120",
+  "description": "Cross-platform Student Skills, PDF Studio, Problem Drop Window, CGPA-ROI, VivaGrill, and InternShield."
+}

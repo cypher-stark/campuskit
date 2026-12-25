@@ -1,0 +1,52 @@
+{
+  "problems": [
+    {
+      "id": "prob-101",
+      "title": "College portal rejects PDFs above 250 KB after scanning handwritten notes",
+      "category": "PDF & Docs",
+      "platform": "Web + Mobile + CLI",
+      "urgency": "High",
+      "description": "Every scholarship and assignment portal has weird size limits like under 250KB or 300KB, and online PDF compressors put watermarks or upload private documents to random servers.",
+      "author": "CS-3rdYear",
+      "votes": 42,
+      "status": "Shipped",
+      "createdAt": "2026-12-20T10:15:00Z"
+    },
+    {
+      "id": "prob-102",
+      "title": "External viva examiners grill random lines from our GitHub project code",
+      "category": "Labs & Viva",
+      "platform": "CLI + Skills",
+      "urgency": "High",
+      "description": "Need a tool that reads my actual project folder and asks tough architectural and edge-case questions before viva day.",
+      "author": "ECE-FinalYear",
+      "votes": 31,
+      "status": "Shipped",
+      "createdAt": "2026-12-21T14:30:00Z"
+    },
+    {
+      "id": "prob-103",
+      "title": "Freshers fall for fake internships asking registration or training kit fees",
+      "category": "Placements & Scams",
+      "platform": "Web + CLI",
+      "urgency": "High",
+      "description": "Students need instant offline heuristics + community flags on job descriptions before paying money or signing 6-month unpaid bonds.",
+      "author": "TPO-Volunteer",
+      "votes": 27,
+      "status": "Shipped",
+      "createdAt": "2026-12-22T09:00:00Z"
+    },
+    {
+      "id": "prob-104",
+      "title": "Hostel Wi-Fi 3GB daily cap breaks downloading large ML datasets repeatedly",
+      "category": "Hostel & Network",
+      "platform": "CLI (Win/Mac/Linux)",
+      "urgency": "Medium",
+      "description": "50 students in the same hostel download the same 6GB dataset individually. Need an mDNS local-LAN peer cache with checksum verification.",
+      "author": "Hostel-B4",
+      "votes": 19,
+      "status": "Skill Planned",
+      "createdAt": "2026-12-23T19:45:00Z"
+    }
+  ]
+}

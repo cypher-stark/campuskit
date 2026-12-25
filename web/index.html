@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusKit — Student Skills, CLI & Offline Web Studio</title>
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">CK</span>
+        <div>
+          <div class="brand-name">CampusKit</div>
+          <div class="brand-sub">Skills + CLI + Offline Web App</div>
+        </div>
+      </div>
+
+      <nav class="nav-pills" aria-label="Primary">
+        <a href="#problem-window" class="nav-link active">Problem Window</a>
+        <a href="#workspace" class="nav-link" data-jump-tab="pdf">PDF Studio</a>
+        <a href="#workspace" class="nav-link" data-jump-tab="cgpa">CGPA-ROI</a>
+        <a href="#workspace" class="nav-link" data-jump-tab="viva">VivaGrill</a>
+        <a href="#workspace" class="nav-link" data-jump-tab="scam">InternShield</a>
+        <a href="#workspace" class="nav-link" data-jump-tab="skills">Skills &amp; CLI</a>
+      </nav>
+
+      <div class="os-badges">
+        <span class="pill">Win · Mac · Linux · Mobile</span>
+        <a class="btn-outline" href="/api/blueprint" target="_blank" rel="noopener">Blueprint PDF</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- FIRST PAGE HERO + DEDICATED PROBLEM WINDOW -->
+    <section class="hero no-print">
+      <div class="hero-copy">
+        <span class="eyebrow">OPEN-SOURCE STUDENT SUPER-REPO</span>
+        <h1>One Repo for Every College Headache — <span class="accent">Drop Your Problem First.</span></h1>
+        <p>
+          Edit &amp; compress PDFs offline under strict portal limits, optimize CGPA ROI, simulate brutal project vivas,
+          detect internship scams, or install AI Agent Skills — across Windows, macOS, Linux, and Mobile.
+        </p>
+      </div>
+
+      <!-- FIRST-PAGE INTERACTIVE PROBLEM DROP WINDOW -->
+      <div id="problem-window" class="window-card">
+        <div class="window-bar">
+          <div class="window-dots" aria-hidden="true">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <div class="window-title">Campus Problem Drop Window — First Page Live Intake</div>
+          <div class="window-mode" id="storage-mode-badge">Syncing...</div>
+        </div>
+
+        <div class="window-body">
+          <!-- Left: Problem Submission Form -->
+          <form id="problem-form" class="problem-form">
+            <h2>Drop a Student Problem</h2>
+            <p class="muted">
+              Apni college problem yahan likho. Yeh turant community board par add hogi aur 1-click mein
+              <strong>Skill Prompt</strong> ya <strong>GitHub Issue</strong> ban sakti hai.
+            </p>
+
+            <label>
+              Problem Title *
+              <input id="prob-title" type="text" required maxlength="140"
+                placeholder="e.g., Portal rejects assignment PDFs over 250 KB" />
+            </label>
+
+            <div class="grid-2">
+              <label>
+                Category
+                <select id="prob-category">
+                  <option value="PDF & Docs">PDF &amp; Docs</option>
+                  <option value="Academics">Academics</option>
+                  <option value="Labs & Viva">Labs &amp; Viva</option>
+                  <option value="Placements & Scams">Placements &amp; Scams</option>
+                  <option value="Hostel & Network">Hostel &amp; Network</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+
+              <label>
+                Needed On
+                <select id="prob-platform">
+                  <option value="Web + Mobile">Web + Mobile</option>
+                  <option value="CLI (Win/Mac/Linux)">CLI (Win/Mac/Linux)</option>
+                  <option value="AI Agent Skill">AI Agent Skill</option>
+                  <option value="All Platforms">All Platforms</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="grid-2">
+              <label>
+                Urgency
+                <select id="prob-urgency">
+                  <option value="High">High</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </label>
+
+              <label>
+                Your Name / Branch (Optional)
+                <input id="prob-author" type="text" maxlength="40" placeholder="e.g., CSE-2ndYear" />
+              </label>
+            </div>
+
+            <label>
+              Problem Details &amp; Constraints
+              <textarea id="prob-desc" rows="3" required
+                placeholder="Describe what breaks today, size/offline limits, or exact workflow you want automated..."></textarea>
+            </label>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Submit to Problem Window</button>
+              <span id="prob-feedback" class="feedback-text" role="status"></span>
+            </div>
+          </form>
+
+          <!-- Right: Live Problem Board inside the First-Page Window -->
+          <div class="problem-feed-pane">
+            <div class="feed-controls">
+              <input id="prob-search" type="search" placeholder="Search problems..." aria-label="Search problems" />
+              <div class="filter-row" id="prob-filters">
+                <button type="button" class="chip active" data-cat="All">All</button>
+                <button type="button" class="chip" data-cat="PDF & Docs">PDF &amp; Docs</button>
+                <button type="button" class="chip" data-cat="Labs & Viva">Labs &amp; Viva</button>
+                <button type="button" class="chip" data-cat="Placements & Scams">Placements</button>
+                <button type="button" class="chip" data-cat="Hostel & Network">Hostel</button>
+              </div>
+            </div>
+            <div id="problem-list" class="problem-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UNIFIED STUDENT WORKSPACE -->
+    <section id="workspace" class="workspace">
+      <div class="tab-bar no-print" role="tablist" aria-label="CampusKit Tools">
+        <button class="tab-btn active" data-tab="pdf" role="tab">PDF Studio</button>
+        <button class="tab-btn" data-tab="cgpa" role="tab">CGPA-ROI Optimizer</button>
+        <button class="tab-btn" data-tab="viva" role="tab">VivaGrill Scanner</button>
+        <button class="tab-btn" data-tab="scam" role="tab">InternShield</button>
+        <button class="tab-btn" data-tab="skills" role="tab">Skills &amp; CLI Hub</button>
+      </div>
+
+      <!-- TAB 1: PDF STUDIO -->
+      <div id="tab-pdf" class="tab-panel active">
+        <div class="panel-grid">
+          <!-- Images / Whiteboard Scan -> Target KB PDF -->
+          <article class="card no-print">
+            <h3>1. Scan / Images to Target-KB PDF (100% Offline)</h3>
+            <p class="muted">
+              Select whiteboard photos or notebook scans. Runs strictly inside your browser — zero server uploads.
+            </p>
+            <label>
+              Select Images (JPG / PNG / WebP)
+              <input id="pdf-images-input" type="file" accept="image/*" multiple />
+            </label>
+            <div class="grid-2">
+              <label>
+                Max Target Size (KB)
+                <input id="pdf-max-kb" type="number" min="40" max="5000" value="250" />
+              </label>
+              <label class="checkbox-label">
+                <input id="pdf-clean-board" type="checkbox" checked />
+                <span>Whiteboard / Shadow Cleaner</span>
+              </label>
+            </div>
+            <button id="build-img-pdf-btn" type="button" class="btn-primary">Build &amp; Download PDF</button>
+            <div id="img-pdf-status" class="result-box muted">Pick 1 or more images to generate a portal-sized PDF.</div>
+          </article>
+
+          <!-- PDF Inspector -->
+          <article class="card no-print">
+            <h3>2. Local PDF Size &amp; Portal Inspector</h3>
+            <p class="muted">
+              Check if an existing PDF passes strict 200KB / 300KB / 500KB portal checks without uploading it anywhere.
+            </p>
+            <label>
+              Select PDF File
+              <input id="pdf-inspect-input" type="file" accept="application/pdf,.pdf" />
+            </label>
+            <div id="pdf-inspect-output" class="result-box muted">Select a PDF to inspect bytes, version, and page markers.</div>
+          </article>
+        </div>
+
+        <!-- Lab Report Markdown -> Printable Academic PDF -->
+        <article class="card lab-report-card">
+          <div class="no-print">
+            <h3>3. Lab Report / Notes to Printable Academic PDF</h3>
+            <p class="muted">Write quick Markdown notes + cover metadata, then print directly to PDF on Windows, macOS, Linux, or Mobile.</p>
+            <div class="grid-3">
+              <label>Title <input id="lab-title" type="text" value="Operating Systems Lab 4: CPU Scheduling" /></label>
+              <label>Author / Roll No <input id="lab-author" type="text" value="Student · Roll No. 21045" /></label>
+              <label>Course <input id="lab-course" type="text" value="CS-301 · Semester V" /></label>
+            </div>
+            <label>
+              Markdown Content
+              <textarea id="lab-markdown" rows="5"># Aim
+Implement Round Robin and Shortest Job First scheduling in C.
+
+# Key Observations
+- Lower time quantum reduces average waiting time but increases context switches.
+- Verify turnaround time = completion - arrival time.</textarea>
+            </label>
+            <button id="print-lab-btn" type="button" class="btn-primary">Render &amp; Save as PDF</button>
+          </div>
+
+          <div id="lab-print-preview" class="print-sheet">
+            <h2 id="preview-title">Operating Systems Lab 4: CPU Scheduling</h2>
+            <div id="preview-meta" class="preview-meta"></div>
+            <hr />
+            <div id="preview-body"></div>
+          </div>
+        </article>
+      </div>
+
+      <!-- TAB 2: CGPA-ROI OPTIMIZER -->
+      <div id="tab-cgpa" class="tab-panel no-print">
+        <article class="card">
+          <h3>CGPA-ROI Sensitivity &amp; Target Planner</h3>
+          <p class="muted">See exact SGPA needed and which upcoming high-credit courses yield maximum CGPA lift.</p>
+          <div class="grid-3">
+            <label>Current CGPA <input id="cgpa-current" type="number" step="0.01" min="0" max="10" value="7.40" /></label>
+            <label>Completed Credits <input id="cgpa-completed" type="number" min="0" value="96" /></label>
+            <label>Target CGPA <input id="cgpa-target" type="number" step="0.01" min="0" max="10" value="7.85" /></label>
+          </div>
+          <label>
+            Upcoming Courses (`Course:Credits`, comma-separated)
+            <input id="cgpa-courses" type="text" value="Operating Systems:4, DBMS:4, Computer Networks:3, OS Lab:1.5, Ethics:1" />
+          </label>
+          <button id="cgpa-run-btn" type="button" class="btn-primary">Compute Leverage Ranking</button>
+          <div id="cgpa-output" class="result-box"></div>
+        </article>
+      </div>
+
+      <!-- TAB 3: VIVAGRILL -->
+      <div id="tab-viva" class="tab-panel no-print">
+        <article class="card">
+          <h3>VivaGrill — Codebase-Aware Adversarial Examiner</h3>
+          <p class="muted">Select a local project folder (or paste `package.json` / code) to generate tough project-specific viva cross-questions.</p>
+          <div class="grid-2">
+            <label>
+              Pick Project Folder (Desktop Browsers)
+              <input id="viva-folder-input" type="file" webkitdirectory multiple />
+            </label>
+            <label>
+              Or Paste Manifest / Main Code Snippet
+              <textarea id="viva-code-input" rows="4" placeholder="Paste package.json, requirements.txt, or API/SQL code..."></textarea>
+            </label>
+          </div>
+          <button id="viva-run-btn" type="button" class="btn-primary">Generate Viva Cross-Questions</button>
+          <div id="viva-output" class="result-box"></div>
+        </article>
+      </div>
+
+      <!-- TAB 4: INTERNSHIELD -->
+      <div id="tab-scam" class="tab-panel no-print">
+        <article class="card">
+          <h3>InternShield — Internship Description Red-Flag Checker</h3>
+          <p class="muted">Paste any LinkedIn, Internshala, or WhatsApp internship offer before paying fees or sharing documents.</p>
+          <textarea id="scam-text-input" rows="5" placeholder="Paste full job/internship description here..."></textarea>
+          <div class="form-actions">
+            <button id="scam-run-btn" type="button" class="btn-primary">Analyze Red Flags</button>
+            <button id="scam-sample-btn" type="button" class="btn-outline">Load Suspicious Sample</button>
+          </div>
+          <div id="scam-output" class="result-box"></div>
+        </article>
+      </div>
+
+      <!-- TAB 5: SKILLS & CLI HUB -->
+      <div id="tab-skills" class="tab-panel no-print">
+        <div class="panel-grid">
+          <article class="card">
+            <h3>Installable AI Agent Skills (`skills/*/SKILL.md`)</h3>
+            <ul class="skill-list">
+              <li><code>pdf-studio</code> — Target-KB scan PDFs, Markdown lab reports, PDF inspection</li>
+              <li><code>problem-intake</code> — Capture campus problems &amp; convert to skill specs</li>
+              <li><code>cgpa-roi-optimizer</code> — Credit-weighted SGPA &amp; leverage solver</li>
+              <li><code>viva-grill</code> — Repo-grounded adversarial viva questioner</li>
+              <li><code>internship-shield</code> — Offline internship red-flag analyzer</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Cross-Platform CLI Commands</h3>
+            <pre class="code-block"># macOS / Linux / Android Termux
+./bin/campuskit problem add --title "Hostel Wi-Fi cap" --urgency High
+./bin/campuskit pdf img2pdf scan1.jpg -o out.pdf --max-kb 250 --clean-board
+./bin/campuskit cgpa optimize --current-cgpa 7.4 --completed-credits 96 --target 8.0 --courses "OS:4,DBMS:4"
+./bin/campuskit viva scan ./my-repo
+./bin/campuskit scam check jd.txt
+
+# Windows PowerShell / CMD
+bin\campuskit.bat serve --port 8765</pre>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal for exporting Skill Prompt / GitHub Issue from Problem Window -->
+  <div id="export-modal" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Export Problem</h3>
+        <button id="modal-close" type="button" class="btn-outline">Close</button>
+      </div>
+      <pre id="modal-content" class="code-block"></pre>
+      <div class="form-actions">
+        <button id="modal-copy" type="button" class="btn-primary">Copy to Clipboard</button>
+        <span id="modal-copy-status" class="muted"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
