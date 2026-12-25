@@ -311,13 +311,22 @@ document.getElementById("problem-list").addEventListener("click", async (e) => {
     const pid = (skillBtn || issueBtn).dataset[skillBtn ? "exportSkill" : "exportIssue"];
     const item = problemsState.find((p) => p.id === pid);
     if (!item) return;
-    document.getElementById("modal-title").textContent = skillBtn
+    const isSkill = Boolean(skillBtn);
+    const bodyText = buildExportText(item, isSkill ? "skill" : "issue");
+    document.getElementById("modal-title").textContent = isSkill
       ? "AI Agent Skill Prompt"
       : "GitHub Issue Template";
-    document.getElementById("modal-content").textContent = buildExportText(
-      item,
-      skillBtn ? "skill" : "issue"
-    );
+    document.getElementById("modal-content").textContent = bodyText;
+    const ghLink = document.getElementById("modal-gh-link");
+    if (isSkill) {
+      ghLink.classList.add("hidden");
+    } else {
+      const ghUrl = new URL("https://github.com/cypher-stark/campuskit/issues/new");
+      ghUrl.searchParams.set("title", `[Problem] ${item.title}`);
+      ghUrl.searchParams.set("body", bodyText);
+      ghLink.href = ghUrl.toString();
+      ghLink.classList.remove("hidden");
+    }
     document.getElementById("modal-copy-status").textContent = "";
     document.getElementById("export-modal").classList.remove("hidden");
   }

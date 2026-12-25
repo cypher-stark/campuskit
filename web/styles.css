@@ -509,8 +509,9 @@ textarea:focus {
   z-index: 50;
 }
 
-.modal.hidden {
-  display: none;
+.modal.hidden,
+.hidden {
+  display: none !important;
 }
 
 .modal-card {

@@ -739,7 +739,7 @@ class CampusKitHandler(BaseHTTPRequestHandler):
         if path == "/api/scam-signals":
             self._send_json(HTTPStatus.OK, load_json(SCAM_SIGNALS_FILE, {"rules": []}))
             return
-        if path == "/api/blueprint":
+        if path in ("/api/blueprint", "/CampusKit-Blueprint.pdf"):
             pdf_file = DOCS_DIR / "CampusKit-Blueprint.pdf"
             if not pdf_file.exists():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Blueprint PDF not found."})

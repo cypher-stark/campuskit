@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 286" width="460" height="286" role="img" aria-label="CampusKit Unified Architecture">
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+  </style>
+  <rect x="0.5" y="0.5" width="459" height="285" rx="12" fill="#0d1117" stroke="#2a3548"/>
+  <path d="M 12 0.5 H 448 Q 459.5 0.5 459.5 12 V 32 H 0.5 V 12 Q 0.5 0.5 12 0.5 Z" fill="#151b23"/>
+  <line x1="0.5" y1="32" x2="459.5" y2="32" stroke="#222b38"/>
+  <text x="230" y="20" text-anchor="middle" fill="#cbd5e1" class="mono" font-weight="700">1 ENGINE → 3 SURFACES → 4 PLATFORMS</text>
+
+  <!-- Top 3 Surfaces -->
+  <g transform="translate(18, 48)">
+    <rect width="130" height="58" rx="8" fill="#111827" stroke="#ff7b29" stroke-opacity="0.7"/>
+    <text x="65" y="23" text-anchor="middle" fill="#ffad70" class="sans" font-size="11" font-weight="800">AI Agent Skills</text>
+    <text x="65" y="40" text-anchor="middle" fill="#94a3b8" class="mono" font-size="9">skills/*/SKILL.md</text>
+  </g>
+  <g transform="translate(165, 48)">
+    <rect width="130" height="58" rx="8" fill="#111827" stroke="#38bdf8" stroke-opacity="0.7"/>
+    <text x="65" y="23" text-anchor="middle" fill="#7dd3fc" class="sans" font-size="11" font-weight="800">Terminal CLI</text>
+    <text x="65" y="40" text-anchor="middle" fill="#94a3b8" class="mono" font-size="9">campuskit (.bat)</text>
+  </g>
+  <g transform="translate(312, 48)">
+    <rect width="130" height="58" rx="8" fill="#111827" stroke="#22c55e" stroke-opacity="0.7"/>
+    <text x="65" y="23" text-anchor="middle" fill="#86efac" class="sans" font-size="11" font-weight="800">Offline Web PWA</text>
+    <text x="65" y="40" text-anchor="middle" fill="#94a3b8" class="mono" font-size="9">GitHub Pages + Local</text>
+  </g>
+
+  <!-- Connectors -->
+  <line x1="83" y1="106" x2="83" y2="138" stroke="#ff7b29" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="230" y1="106" x2="230" y2="138" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="377" y1="106" x2="377" y2="138" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+  <!-- Shared Core -->
+  <rect x="18" y="138" width="424" height="62" rx="9" fill="#090d16" stroke="#38bdf8" stroke-opacity="0.5"/>
+  <text x="230" y="160" text-anchor="middle" fill="#f8fafc" class="sans" font-size="12" font-weight="800">Zero-Cloud Local Core Engine</text>
+  <text x="230" y="180" text-anchor="middle" fill="#7dd3fc" class="mono" font-size="9.5">PDF Targeter  ·  CGPA-ROI  ·  VivaGrill  ·  InternShield  ·  Problem Intake</text>
+
+  <!-- Bottom OS Row -->
+  <line x1="230" y1="200" x2="230" y2="220" stroke="#ff8a3d" stroke-width="1.5"/>
+  <g transform="translate(18, 220)">
+    <rect width="98" height="44" rx="7" fill="#161b22" stroke="#334155"/>
+    <text x="49" y="26" text-anchor="middle" fill="#e2e8f0" class="mono" font-weight="700">Windows</text>
+  </g>
+  <g transform="translate(127, 220)">
+    <rect width="98" height="44" rx="7" fill="#161b22" stroke="#334155"/>
+    <text x="49" y="26" text-anchor="middle" fill="#e2e8f0" class="mono" font-weight="700">macOS</text>
+  </g>
+  <g transform="translate(235, 220)">
+    <rect width="98" height="44" rx="7" fill="#161b22" stroke="#334155"/>
+    <text x="49" y="26" text-anchor="middle" fill="#e2e8f0" class="mono" font-weight="700">Linux</text>
+  </g>
+  <g transform="translate(344, 220)">
+    <rect width="98" height="44" rx="7" fill="#161b22" stroke="#334155"/>
+    <text x="49" y="26" text-anchor="middle" fill="#ffad70" class="mono" font-weight="700">Mobile PWA</text>
+  </g>
+</svg>
